@@ -170,11 +170,11 @@ def decision_agent_node(state: AgentState) -> AgentState:
             decision = f"Scheduled with {assigned_tech}"
             reason = f"Confirmed for {requested_slot} and assigned to {assigned_tech}."
         else:
-            # Case 5: Slot full -> offer free alternative slot(s) before human handoff
-            alt_slots = _find_alternative_free_slots(requested_slot)
+            # Case 5: Slot full -> offer up to 2 free alternative slots before human handoff
+            alt_slots = _find_alternative_free_slots(requested_slot)[:2]
             extra["offered_slots"] = alt_slots
             if alt_slots:
-                offered = ", ".join(alt_slots[:2])
+                offered = ", ".join(alt_slots)
                 route = "human_handoff"
                 decision = f"Offered alternative slot(s): {offered} -> Human handoff"
                 reason = (

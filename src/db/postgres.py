@@ -69,8 +69,25 @@ def init_postgres():
             time_slot VARCHAR(50) NOT NULL,
             status VARCHAR(30) NOT NULL,
             reason TEXT,
-            CONSTRAINT unique_tech_slot UNIQUE (technician_id, time_slot, visit_date)
+            CONSTRAINT unique_tech_slot UNIQUE (technician_id, time_slot, visit_date),
+            CONSTRAINT unique_customer_slot UNIQUE (customer_id, time_slot, visit_date)
         );
+    """)
+
+    # Add constraint safely if final_schedule already existed before this update
+    cur.execute("""
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1
+                FROM pg_constraint
+                WHERE conname = 'unique_customer_slot'
+                  AND conrelid = 'final_schedule'::regclass
+            ) THEN
+                ALTER TABLE final_schedule
+                ADD CONSTRAINT unique_customer_slot UNIQUE (customer_id, time_slot, visit_date);
+            END IF;
+        END $$;
     """)
 
     conn.commit()

@@ -62,7 +62,13 @@ def get_human_handoff_cases():
     db = get_mongo_db()
     return list(db.agent_decision_logs.find({"route": "human_handoff"}, {"_id": 0}))
 
-
+def clear_test_collections():
+    """Clear demo collections before a test run so repeated runs stay idempotent."""
+    db = get_mongo_db()
+    db.call_transcripts.delete_many({})
+    db.extracted_json.delete_many({})
+    db.agent_decision_logs.delete_many({})
+    
 if __name__ == "__main__":
     db = get_mongo_db()
     print("✅ Connected to MongoDB:", db.name)

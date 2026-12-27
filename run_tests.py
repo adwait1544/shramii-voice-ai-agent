@@ -6,27 +6,33 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from src.graph import agent_graph
 from src.db.postgres import get_pg_connection, get_tomorrow_schedule_by_technician
-from src.db.mongo import get_human_handoff_cases
+from src.db.mongo import get_human_handoff_cases, clear_test_collections
 
 
 def fill_slot_for_test(slot: str):
-    """Book all remaining free technicians in a slot so Case 5 hits a truly full slot."""
+    """Book all remaining free technicians with distinct customers so Case 5 hits a truly full slot."""
+    import psycopg2
+
     tomorrow = date.today() + timedelta(days=1)
+    dummy_customers = [10, 12, 13]
+    cust_idx = 0
     conn = get_pg_connection()
     cur = conn.cursor()
     cur.execute("SELECT id FROM technicians ORDER BY id;")
     tech_ids = [r[0] for r in cur.fetchall()]
     for tech_id in tech_ids:
+        cid = dummy_customers[cust_idx % len(dummy_customers)]
         try:
             cur.execute(
                 """
                 INSERT INTO final_schedule (technician_id, customer_id, visit_date, time_slot, status, reason)
                 VALUES (%s, %s, %s, %s, %s, %s);
                 """,
-                (tech_id, 10, tomorrow, slot, "confirmed", "Pre-booked to simulate a full slot."),
+                (tech_id, cid, tomorrow, slot, "confirmed", "Pre-booked to simulate a full slot."),
             )
             conn.commit()
-        except Exception:
+            cust_idx += 1
+        except psycopg2.IntegrityError:
             conn.rollback()
     cur.close()
     conn.close()
@@ -136,6 +142,7 @@ TEST_CASES = [
 
 
 def main():
+    clear_test_collections()
     print("=" * 70)
     print("RUNNING VOICE AI AGENT TEST SUITE")
     print("=" * 70)
